@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Controle de Despesa</title>
+  <meta name="description" content="Aplicativo de controle de despesa com saldo atual, divisão pelas semanas restantes do mês e funcionamento offline." />
+
+  <!-- PWA / Android / iOS -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#c89628" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Despesas" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Cabeçalho -->
+    <header class="app-header">
+      <div class="brand-group">
+        <button id="btnLogoZoom" type="button" class="gold-ring" title="Ver imagem" aria-label="Ampliar logo">
+          <img src="assets/logo.webp" alt="Logo Controle de Despesa" />
+        </button>
+        <div class="brand-text">
+          <h1>Controle de Despesa</h1>
+          <div class="date-meta">
+            <span id="currentDateLabel" class="date-main"></span>
+            <span aria-hidden="true">•</span>
+            <span id="monthProgressText"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnThemeToggle" type="button" class="btn btn-icon" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <svg id="iconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="btnInstallHeader" type="button" class="btn btn-install hidden">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Instalar app</span>
+        </button>
+        <button id="btnOpenSettings" type="button" class="btn">
+          Saldo inicial
+        </button>
+        <button id="btnOpenModal" type="button" class="btn btn-gold">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Novo lançamento</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner de instalação no celular -->
+    <div id="installBanner" class="install-banner hidden">
+      <div class="install-banner-info">
+        <img src="icons/icon-192.png" alt="Ícone do app" />
+        <div>
+          <strong>Instalar no celular</strong>
+          <span id="installBannerSub">Tenha o Controle de Despesa na sua tela inicial, mesmo offline.</span>
+        </div>
+      </div>
+      <div class="install-banner-actions">
+        <button id="btnInstallBanner" type="button" class="btn btn-gold btn-sm">Instalar</button>
+        <button id="btnDismissInstall" type="button" class="btn btn-sm" aria-label="Dispensar">Depois</button>
+      </div>
+    </div>
+
+    <!-- 1) Saldo Atual e 2) Divisão pelas Semanas Restantes -->
+    <section class="hero-grid">
+      <article class="card card-hero card-stack">
+        <div class="kpi-top">
+          <div>
+            <p class="kpi-label">Saldo disponível</p>
+            <p id="balanceDisplay" class="kpi-value">R$ 0,00</p>
+          </div>
+          <span id="balanceStatusBadge" class="badge">Defina seu saldo</span>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-head">
+            <span>Utilizado do orçamento</span>
+            <strong id="spentPercentLabel">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="budgetBar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="kpi-footer-3">
+          <div class="mini-stat">
+            <p>Saldo inicial</p>
+            <strong id="initialBalanceDisplay">R$ 0,00</strong>
+          </div>
+          <div class="mini-stat">
+            <p>Entradas extras</p>
+            <strong id="extraIncomeDisplay" class="text-success">R$ 0,00</strong>
+          </div>
+          <div class="mini-stat">
+            <p>Total gasto</p>
+            <strong id="totalSpentDisplay" class="text-error">R$ 0,00</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card-stack">
+        <div class="kpi-top">
+          <div>
+            <p class="kpi-label">Saldo por semana restante</p>
+            <p id="weeklyBudgetDisplay" class="kpi-value kpi-gold">R$ 0,00</p>
+          </div>
+          <div class="weeks-pill-wrap">
+            <span id="weeksLeftBadge" class="badge badge-solid">0 sem.</span>
+            <span id="daysLeftText" class="days-sub">0 dias restantes</span>
+          </div>
+        </div>
+
+        <div class="calc-toggle-row">
+          <span>Cálculo:</span>
+          <div class="segmented" role="tablist" aria-label="Modo de cálculo das semanas">
+            <button id="modeCalendar" type="button" class="active">Semanas do mês</button>
+            <button id="modeExact" type="button">Dias ÷ 7</button>
+          </div>
+        </div>
+
+        <div class="kpi-footer-2">
+          <div class="mini-stat">
+            <p>Por dia restante</p>
+            <strong id="dailyBudgetDisplay">R$ 0,00 / dia</strong>
+          </div>
+          <div class="mini-stat">
+            <p>Conta aplicada</p>
+            <strong id="formulaDisplay" class="text-muted">—</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Semanas restantes -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Semanas que restam em <span id="monthNameHeading" style="text-transform: capitalize;"></span></h2>
+        <span>Distribuição do saldo atual</span>
+      </div>
+      <div id="weeksTimeline" class="weeks-grid"></div>
+    </section>
+
+    <!-- Extrato + Gastos por Categoria -->
+    <section class="content-grid">
+      <article class="card card-flush">
+        <div class="tx-toolbar">
+          <div class="tx-toolbar-head">
+            <h2>Extrato de lançamentos <span id="txCountBadge" class="tx-count">(0)</span></h2>
+            <div class="toolbar-btns">
+              <button id="btnExportCsv" type="button" class="btn btn-sm">CSV</button>
+              <button id="btnBackupJson" type="button" class="btn btn-sm">Backup</button>
+              <button id="btnRestoreJson" type="button" class="btn btn-sm">Restaurar</button>
+              <button id="btnClearAll" type="button" class="btn btn-sm btn-danger-hover">Limpar</button>
+            </div>
+          </div>
+
+          <div class="filters-row">
+            <input id="searchInput" type="search" placeholder="Buscar estabelecimento..." aria-label="Buscar estabelecimento" />
+            <select id="filterCategory" aria-label="Filtrar por categoria">
+              <option value="all">Todas categorias</option>
+            </select>
+            <select id="filterType" aria-label="Filtrar por tipo">
+              <option value="all">Despesas e entradas</option>
+              <option value="expense">Somente despesas</option>
+              <option value="income">Somente entradas</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="txList" class="tx-list"></div>
+      </article>
+
+      <aside class="card">
+        <div class="section-head">
+          <h2>Gastos por categoria</h2>
+          <button id="btnClearCategoryFilter" type="button" class="link-btn hidden">Mostrar todas</button>
+        </div>
+
+        <div id="categoryBreakdown" class="cat-list"></div>
+
+        <div class="stats-divider">
+          <div class="stats-row">
+            <span>Média por compra</span>
+            <strong id="avgExpenseLabel">R$ 0,00</strong>
+          </div>
+          <div class="stats-row">
+            <span>Maior compra</span>
+            <strong id="maxExpenseLabel">R$ 0,00</strong>
+          </div>
+          <div class="stats-row">
+            <span>Nº de compras</span>
+            <strong id="expenseCountLabel">0</strong>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="app-footer">
+      <span>Seus dados ficam salvos offline neste dispositivo. Faça backup quando trocar de celular.</span>
+      <span id="offlineStatusText"></span>
+    </footer>
+  </div>
+
+  <!-- Botão flutuante para uso rápido com uma mão no celular -->
+  <button id="fabAdd" type="button" class="btn btn-gold fab" aria-label="Novo lançamento" title="Novo lançamento">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- Input oculto para restaurar backup JSON -->
+  <input id="restoreFileInput" type="file" accept="application/json,.json" class="hidden" />
+
+  <!-- Modal / Caixa de Diálogo de Lançamento -->
+  <div id="dialogOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h3 id="dialogTitle">Novo lançamento</h3>
+          <p>Preencha os campos para atualizar o saldo na hora.</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="btn btn-icon" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="modalTabs" class="modal-tabs">
+        <button data-tab="expense" type="button" class="modal-tab active">Nova compra</button>
+        <button data-tab="initial" type="button" class="modal-tab">Saldo inicial</button>
+        <button data-tab="income" type="button" class="modal-tab">Entrada extra</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Nova Compra -->
+        <form id="formExpense" novalidate>
+          <input type="hidden" id="expenseEditId" value="" />
+          <div class="form-grid">
+            <label class="field field-full">
+              <span>Nome do estabelecimento *</span>
+              <input id="expenseStore" type="text" placeholder="Ex: Supermercado Extra, Padaria, Farmácia..." required />
+            </label>
+
+            <label class="field">
+              <span>Valor da compra (R$) *</span>
+              <input id="expenseAmount" type="text" inputmode="decimal" class="money-input" placeholder="0,00" required />
+            </label>
+
+            <label class="field">
+              <span>Data da compra *</span>
+              <input id="expenseDate" type="date" required />
+            </label>
+
+            <label class="field">
+              <span>Categoria</span>
+              <select id="expenseCategory"></select>
+            </label>
+
+            <label class="field">
+              <span>Forma de pagamento</span>
+              <select id="expensePayment">
+                <option value="Pix">Pix</option>
+                <option value="Débito">Cartão de débito</option>
+                <option value="Crédito">Cartão de crédito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Vale">Vale / Alimentação</option>
+              </select>
+            </label>
+
+            <label class="field field-full">
+              <span>Observação (opcional)</span>
+              <input id="expenseNote" type="text" placeholder="Ex: Compra semanal, presente, parcelado..." />
+            </label>
+          </div>
+
+          <p id="expenseError" class="form-error hidden"></p>
+
+          <div class="preview-box">
+            <div class="preview-row">
+              <span>Saldo após esta compra:</span>
+              <strong id="expensePreviewBalance">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" data-close-modal class="btn">Cancelar</button>
+            <button id="btnSaveExpense" type="submit" class="btn btn-gold">Salvar compra</button>
+          </div>
+        </form>
+
+        <!-- Saldo Inicial -->
+        <form id="formInitial" class="hidden" novalidate>
+          <div class="form-grid">
+            <label class="field field-full">
+              <span>Saldo inicial do mês (R$) *</span>
+              <input id="initialAmount" type="text" inputmode="decimal" class="money-input" placeholder="Ex: 2.500,00" required />
+            </label>
+
+            <label class="field field-full">
+              <span>Descrição / Origem (opcional)</span>
+              <input id="initialNote" type="text" placeholder="Ex: Salário mensal, orçamento da casa..." />
+            </label>
+          </div>
+
+          <p id="initialError" class="form-error hidden"></p>
+
+          <div class="preview-box">
+            <div class="preview-row">
+              <span>Novo saldo atual estimado:</span>
+              <strong id="initialPreviewBalance">R$ 0,00</strong>
+            </div>
+            <div class="preview-row">
+              <span>Disponível por semana restante:</span>
+              <strong id="initialPreviewWeekly" class="kpi-gold">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" data-close-modal class="btn">Cancelar</button>
+            <button type="submit" class="btn btn-gold">Salvar saldo inicial</button>
+          </div>
+        </form>
+
+        <!-- Entrada Extra -->
+        <form id="formIncome" class="hidden" novalidate>
+          <input type="hidden" id="incomeEditId" value="" />
+          <div class="form-grid">
+            <label class="field field-full">
+              <span>Descrição da entrada *</span>
+              <input id="incomeSource" type="text" placeholder="Ex: Freelance, reembolso, venda extra..." required />
+            </label>
+
+            <label class="field">
+              <span>Valor (R$) *</span>
+              <input id="incomeAmount" type="text" inputmode="decimal" class="money-input" placeholder="0,00" required />
+            </label>
+
+            <label class="field">
+              <span>Data *</span>
+              <input id="incomeDate" type="date" required />
+            </label>
+
+            <label class="field field-full">
+              <span>Observação (opcional)</span>
+              <input id="incomeNote" type="text" placeholder="Detalhes opcionais..." />
+            </label>
+          </div>
+
+          <p id="incomeError" class="form-error hidden"></p>
+
+          <div class="modal-actions">
+            <button type="button" data-close-modal class="btn">Cancelar</button>
+            <button id="btnSaveIncome" type="submit" class="btn btn-gold">Salvar entrada</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal instruções iOS -->
+  <div id="iosInstallModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Como instalar no iPhone">
+    <div class="modal-panel modal-panel-sm">
+      <div class="logo-zoom-wrap" style="width:72px;height:72px;">
+        <img src="icons/apple-touch-icon.png" alt="Ícone Controle de Despesa" style="width:100%;height:100%;border-radius:18px;" />
+      </div>
+      <h3 style="margin:0;font-size:1.05rem;">Instalar no iPhone / iPad</h3>
+      <ol class="ios-steps">
+        <li>Abra este app no <strong>Safari</strong>.</li>
+        <li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).</li>
+        <li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+        <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+      </ol>
+      <button id="btnCloseIosModal" type="button" class="btn btn-gold" style="width:100%;">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Modal Zoom da Logo -->
+  <div id="logoModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Visualizar logo">
+    <div class="modal-panel modal-panel-sm">
+      <div class="gold-ring logo-zoom-wrap">
+        <img src="assets/logo.webp" alt="Logo Controle de Despesa" />
+      </div>
+      <strong style="font-size:1rem;">Controle de Despesa</strong>
+      <button id="btnCloseLogoModal" type="button" class="btn" style="margin:0 auto;">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
