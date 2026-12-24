@@ -5,18 +5,30 @@
   const THEME_KEY = 'controle_despesa_theme_v1';
   const INSTALL_DISMISS_KEY = 'controle_despesa_install_dismissed';
 
-  const CATEGORIES = [
-    { id: 'mercado', name: 'Mercado', color: '#c89628' },
-    { id: 'alimentacao', name: 'Alimentação', color: '#e07a3f' },
-    { id: 'transporte', name: 'Transporte', color: '#3b82f6' },
-    { id: 'casa', name: 'Casa / Contas', color: '#14b8a6' },
-    { id: 'saude', name: 'Saúde', color: '#ef4444' },
-    { id: 'compras', name: 'Compras', color: '#8b5cf6' },
-    { id: 'lazer', name: 'Lazer', color: '#ec4899' },
-    { id: 'outros', name: 'Outros', color: '#6b7280' }
+  const STORE_COLORS = [
+    '#c89628',
+    '#e07a3f',
+    '#3b82f6',
+    '#14b8a6',
+    '#ef4444',
+    '#8b5cf6',
+    '#ec4899',
+    '#6b7280'
   ];
 
-  const catMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+  function normalizeStoreKey(name) {
+    return String(name || '').trim().toLocaleLowerCase('pt-BR') || 'sem-nome';
+  }
+
+  function getStoreColor(name) {
+    const key = normalizeStoreKey(name);
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = ((hash << 5) - hash) + key.charCodeAt(i);
+      hash |= 0;
+    }
+    return STORE_COLORS[Math.abs(hash) % STORE_COLORS.length];
+  }
 
   const now = new Date();
   const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -170,7 +182,7 @@
     let extraIncome = 0;
     let expenseCount = 0;
     let maxExpense = 0;
-    const byCategory = {};
+    const byStore = {};
 
     for (const tx of state.transactions) {
       const amt = Number(tx.amount) || 0;
@@ -180,8 +192,19 @@
         totalSpent += amt;
         expenseCount++;
         if (amt > maxExpense) maxExpense = amt;
-        const cid = catMap[tx.category] ? tx.category : 'outros';
-        byCategory[cid] = (byCategory[cid] || 0) + amt;
+        const displayName = String(tx.title || '').trim() || 'Sem nome';
+        const storeKey = normalizeStoreKey(displayName);
+        if (!byStore[storeKey]) {
+          byStore[storeKey] = {
+            key: storeKey,
+            name: displayName,
+            total: 0,
+            count: 0,
+            color: getStoreColor(displayName)
+          };
+        }
+        byStore[storeKey].total += amt;
+        byStore[storeKey].count += 1;
       }
     }
 
@@ -203,7 +226,7 @@
       expenseCount,
       avgExpense,
       maxExpense,
-      byCategory,
+      byStore,
       divisor,
       weeklyBudget,
       dailyBudget
@@ -254,13 +277,14 @@
     });
   }
 
-  // Categorias
-  function populateCategorySelects() {
-    const formSel = document.getElementById('expenseCategory');
-    const filterSel = document.getElementById('filterCategory');
-    formSel.innerHTML = CATEGORIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
-    filterSel.innerHTML = `<option value="all">Todas categorias</option>` +
-      CATEGORIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  // Filtro de estabelecimentos
+  function populateStoreFilter(s) {
+    const filterSel = document.getElementById('filterStore');
+    const prev = filterSel.value;
+    const stores = Object.values(s.byStore).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    filterSel.innerHTML = `<option value="all">Todos os estabelecimentos</option>` +
+      stores.map((st) => `<option value="${escapeHtml(st.key)}">${escapeHtml(st.name)}</option>`).join('');
+    filterSel.value = s.byStore[prev] ? prev : 'all';
   }
 
   // Renderização principal
@@ -358,27 +382,28 @@
       `;
     }).join('');
 
+    populateStoreFilter(s);
     renderTransactions();
-    renderCategories(s);
+    renderStores(s);
   }
 
   function renderTransactions() {
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    const catFilter = document.getElementById('filterCategory').value;
+    const storeFilter = document.getElementById('filterStore').value;
     const typeFilter = document.getElementById('filterType').value;
 
-    document.getElementById('btnClearCategoryFilter').classList.toggle('hidden', catFilter === 'all');
+    document.getElementById('btnClearStoreFilter').classList.toggle('hidden', storeFilter === 'all');
 
     const filtered = [...state.transactions]
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
       .filter((tx) => {
         if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
-        if (catFilter !== 'all') {
+        if (storeFilter !== 'all') {
           if (tx.type === 'income') return false;
-          if ((tx.category || 'outros') !== catFilter) return false;
+          if (normalizeStoreKey(tx.title) !== storeFilter) return false;
         }
         if (q) {
-          const hay = `${tx.title || ''} ${tx.note || ''} ${tx.payment || ''} ${(catMap[tx.category]?.name) || ''}`.toLowerCase();
+          const hay = `${tx.title || ''} ${tx.note || ''} ${tx.payment || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -413,10 +438,8 @@
 
     listEl.innerHTML = filtered.map((tx) => {
       const isIncome = tx.type === 'income';
-      const cat = catMap[tx.category] || catMap.outros;
-      const dotColor = isIncome ? 'var(--success)' : cat.color;
-      const metaParts = [formatDateBR(tx.date), isIncome ? 'Entrada extra' : cat.name];
-      if (!isIncome && tx.payment) metaParts.push(tx.payment);
+      const dotColor = isIncome ? 'var(--success)' : getStoreColor(tx.title);
+      const metaParts = [formatDateBR(tx.date), isIncome ? 'Entrada extra' : (tx.payment || 'Despesa')];
 
       return `
         <div class="tx-item">
@@ -451,40 +474,40 @@
     });
   }
 
-  function renderCategories(s) {
-    const container = document.getElementById('categoryBreakdown');
-    const currentFilter = document.getElementById('filterCategory').value;
-    const entries = Object.entries(s.byCategory).sort((a, b) => b[1] - a[1]);
+  function renderStores(s) {
+    const container = document.getElementById('storeBreakdown');
+    const currentFilter = document.getElementById('filterStore').value;
+    const entries = Object.values(s.byStore).sort((a, b) => b.total - a.total);
 
     if (entries.length === 0) {
-      container.innerHTML = `<p class="text-muted" style="margin:0;font-size:0.8rem;">Suas categorias aparecerão aqui após a primeira compra.</p>`;
+      container.innerHTML = `<p class="text-muted" style="margin:0;font-size:0.8rem;">Seus estabelecimentos aparecerão aqui após a primeira compra.</p>`;
     } else {
-      container.innerHTML = entries.map(([cid, val]) => {
-        const cat = catMap[cid] || catMap.outros;
-        const pct = s.totalSpent > 0 ? (val / s.totalSpent) * 100 : 0;
-        const isSelected = currentFilter === cid;
+      container.innerHTML = entries.map((st) => {
+        const pct = s.totalSpent > 0 ? (st.total / s.totalSpent) * 100 : 0;
+        const isSelected = currentFilter === st.key;
+        const countLabel = st.count > 1 ? ` • ${st.count}x` : '';
         return `
-          <button type="button" class="cat-row ${isSelected ? 'selected' : ''}" data-cat-filter="${cid}">
+          <button type="button" class="cat-row ${isSelected ? 'selected' : ''}" data-store-filter="${escapeHtml(st.key)}">
             <div class="cat-row-head">
               <span class="cat-name">
-                <span class="cat-dot" style="background:${cat.color}"></span>
-                <span>${cat.name}</span>
+                <span class="cat-dot" style="background:${st.color}"></span>
+                <span>${escapeHtml(st.name)}<span class="text-muted" style="font-weight:500;">${countLabel}</span></span>
               </span>
-              <strong class="tabular">${formatBRL(val)} <span class="text-muted" style="font-weight:500;">(${Math.round(pct)}%)</span></strong>
+              <strong class="tabular">${formatBRL(st.total)} <span class="text-muted" style="font-weight:500;">(${Math.round(pct)}%)</span></strong>
             </div>
             <div class="cat-bar-track">
-              <div class="cat-bar-fill" style="width:${Math.max(2, pct)}%;background:${cat.color}"></div>
+              <div class="cat-bar-fill" style="width:${Math.max(2, pct)}%;background:${st.color}"></div>
             </div>
           </button>
         `;
       }).join('');
 
-      container.querySelectorAll('[data-cat-filter]').forEach((btn) => {
+      container.querySelectorAll('[data-store-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const sel = document.getElementById('filterCategory');
-          sel.value = sel.value === btn.dataset.catFilter ? 'all' : btn.dataset.catFilter;
+          const sel = document.getElementById('filterStore');
+          sel.value = sel.value === btn.dataset.storeFilter ? 'all' : btn.dataset.storeFilter;
           renderTransactions();
-          renderCategories(computeSummary());
+          renderStores(computeSummary());
         });
       });
     }
@@ -594,7 +617,6 @@
       document.getElementById('expenseStore').value = tx.title || '';
       document.getElementById('expenseAmount').value = Number(tx.amount).toFixed(2).replace('.', ',');
       document.getElementById('expenseDate').value = tx.date || todayISO;
-      document.getElementById('expenseCategory').value = catMap[tx.category] ? tx.category : 'outros';
       document.getElementById('expensePayment').value = tx.payment || 'Pix';
       document.getElementById('expenseNote').value = tx.note || '';
       document.getElementById('btnSaveExpense').textContent = 'Atualizar compra';
@@ -622,10 +644,10 @@
       initialNote: 'Orçamento mensal (exemplo)',
       weekMode: state.weekMode,
       transactions: [
-        { id: 'demo1', type: 'expense', title: 'Supermercado Bom Preço', amount: 468.90, date: d(3), category: 'mercado', payment: 'Débito', note: 'Compras do mês', createdAt: Date.now() - 4000 },
-        { id: 'demo2', type: 'expense', title: 'Farmácia Drogasil', amount: 89.50, date: d(2), category: 'saude', payment: 'Pix', note: 'Medicamentos', createdAt: Date.now() - 3000 },
-        { id: 'demo3', type: 'expense', title: 'Padaria Pão Dourado', amount: 42.30, date: d(1), category: 'alimentacao', payment: 'Crédito', note: 'Café da manhã', createdAt: Date.now() - 2000 },
-        { id: 'demo4', type: 'expense', title: 'Posto Shell', amount: 180.00, date: d(0), category: 'transporte', payment: 'Débito', note: 'Combustível', createdAt: Date.now() - 1000 },
+        { id: 'demo1', type: 'expense', title: 'Supermercado Bom Preço', amount: 468.90, date: d(3), payment: 'Débito', note: 'Compras do mês', createdAt: Date.now() - 4000 },
+        { id: 'demo2', type: 'expense', title: 'Farmácia Drogasil', amount: 89.50, date: d(2), payment: 'Pix', note: 'Medicamentos', createdAt: Date.now() - 3000 },
+        { id: 'demo3', type: 'expense', title: 'Padaria Pão Dourado', amount: 42.30, date: d(1), payment: 'Crédito', note: 'Café da manhã', createdAt: Date.now() - 2000 },
+        { id: 'demo4', type: 'expense', title: 'Posto Shell', amount: 180.00, date: d(0), payment: 'Débito', note: 'Combustível', createdAt: Date.now() - 1000 },
         { id: 'demo5', type: 'income', title: 'Reembolso / Extra', amount: 250.00, date: d(1), note: 'Exemplo de entrada', createdAt: Date.now() - 1500 }
       ]
     };
@@ -651,12 +673,11 @@
       showToast('Não há lançamentos para exportar.');
       return;
     }
-    const header = ['Data', 'Tipo', 'Estabelecimento / Descrição', 'Categoria', 'Pagamento', 'Valor (R$)', 'Observação'];
+    const header = ['Data', 'Tipo', 'Estabelecimento / Descrição', 'Pagamento', 'Valor (R$)', 'Observação'];
     const rows = state.transactions.map((tx) => [
       formatDateBR(tx.date),
       tx.type === 'income' ? 'Entrada' : 'Despesa',
       tx.title || '',
-      tx.type === 'income' ? 'Entrada extra' : (catMap[tx.category]?.name || 'Outros'),
       tx.payment || '',
       (Number(tx.amount) || 0).toFixed(2).replace('.', ','),
       tx.note || ''
@@ -666,9 +687,9 @@
     );
     const s = computeSummary();
     csvLines.push('');
-    csvLines.push(`"Saldo inicial";"";"";"";"";"${s.initBal.toFixed(2).replace('.', ',')}";""`);
-    csvLines.push(`"Saldo atual";"";"";"";"";"${s.currentBalance.toFixed(2).replace('.', ',')}";""`);
-    csvLines.push(`"Saldo por semana restante";"";"";"";"";"${s.weeklyBudget.toFixed(2).replace('.', ',')}";""`);
+    csvLines.push(`"Saldo inicial";"";"";"";"${s.initBal.toFixed(2).replace('.', ',')}";""`);
+    csvLines.push(`"Saldo atual";"";"";"";"${s.currentBalance.toFixed(2).replace('.', ',')}";""`);
+    csvLines.push(`"Saldo por semana restante";"";"";"";"${s.weeklyBudget.toFixed(2).replace('.', ',')}";""`);
 
     triggerDownload(new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `controle-de-despesa-${currentMonthKey}.csv`);
     showToast('CSV exportado!');
@@ -810,7 +831,6 @@
 
   // Eventos
   initTheme();
-  populateCategorySelects();
   setupInstallUI();
   updateOnlineStatus();
   registerServiceWorker();
@@ -874,15 +894,15 @@
   });
 
   document.getElementById('searchInput').addEventListener('input', renderTransactions);
-  document.getElementById('filterCategory').addEventListener('change', () => {
+  document.getElementById('filterStore').addEventListener('change', () => {
     renderTransactions();
-    renderCategories(computeSummary());
+    renderStores(computeSummary());
   });
   document.getElementById('filterType').addEventListener('change', renderTransactions);
-  document.getElementById('btnClearCategoryFilter').addEventListener('click', () => {
-    document.getElementById('filterCategory').value = 'all';
+  document.getElementById('btnClearStoreFilter').addEventListener('click', () => {
+    document.getElementById('filterStore').value = 'all';
     renderTransactions();
-    renderCategories(computeSummary());
+    renderStores(computeSummary());
   });
 
   document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
@@ -911,7 +931,6 @@
     const store = document.getElementById('expenseStore').value.trim();
     const amount = parseBRL(document.getElementById('expenseAmount').value);
     const date = document.getElementById('expenseDate').value || todayISO;
-    const category = document.getElementById('expenseCategory').value || 'outros';
     const payment = document.getElementById('expensePayment').value || 'Pix';
     const note = document.getElementById('expenseNote').value.trim();
     const editId = document.getElementById('expenseEditId').value;
@@ -932,7 +951,7 @@
     if (editId) {
       const idx = state.transactions.findIndex((t) => t.id === editId);
       if (idx !== -1) {
-        state.transactions[idx] = { ...state.transactions[idx], title: store, amount, date, category, payment, note };
+        state.transactions[idx] = { ...state.transactions[idx], title: store, amount, date, payment, note };
       }
       showToast('Compra atualizada!');
     } else {
@@ -942,7 +961,6 @@
         title: store,
         amount,
         date,
-        category,
         payment,
         note,
         createdAt: Date.now()

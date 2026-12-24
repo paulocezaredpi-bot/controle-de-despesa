@@ -150,7 +150,7 @@
       <div id="weeksTimeline" class="weeks-grid"></div>
     </section>
 
-    <!-- Extrato + Gastos por Categoria -->
+    <!-- Extrato + Gastos por Estabelecimento -->
     <section class="content-grid">
       <article class="card card-flush">
         <div class="tx-toolbar">
@@ -166,8 +166,8 @@
 
           <div class="filters-row">
             <input id="searchInput" type="search" placeholder="Buscar estabelecimento..." aria-label="Buscar estabelecimento" />
-            <select id="filterCategory" aria-label="Filtrar por categoria">
-              <option value="all">Todas categorias</option>
+            <select id="filterStore" aria-label="Filtrar por estabelecimento">
+              <option value="all">Todos os estabelecimentos</option>
             </select>
             <select id="filterType" aria-label="Filtrar por tipo">
               <option value="all">Despesas e entradas</option>
@@ -182,11 +182,11 @@
 
       <aside class="card">
         <div class="section-head">
-          <h2>Gastos por categoria</h2>
-          <button id="btnClearCategoryFilter" type="button" class="link-btn hidden">Mostrar todas</button>
+          <h2>Gastos por estabelecimento</h2>
+          <button id="btnClearStoreFilter" type="button" class="link-btn hidden">Mostrar todos</button>
         </div>
 
-        <div id="categoryBreakdown" class="cat-list"></div>
+        <div id="storeBreakdown" class="cat-list"></div>
 
         <div class="stats-divider">
           <div class="stats-row">
@@ -258,12 +258,7 @@
               <input id="expenseDate" type="date" required />
             </label>
 
-            <label class="field">
-              <span>Categoria</span>
-              <select id="expenseCategory"></select>
-            </label>
-
-            <label class="field">
+            <label class="field field-full">
               <span>Forma de pagamento</span>
               <select id="expensePayment">
                 <option value="Pix">Pix</option>
