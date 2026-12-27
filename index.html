@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
 
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -208,6 +208,7 @@
     <footer class="app-footer">
       <span>Seus dados ficam salvos offline neste dispositivo. Faça backup quando trocar de celular.</span>
       <span id="offlineStatusText"></span>
+      <span style="opacity:0.7;">Versão 1.4</span>
     </footer>
   </div>
 
@@ -250,7 +251,7 @@
 
             <label class="field">
               <span>Valor da compra (R$) *</span>
-              <input id="expenseAmount" type="text" inputmode="numeric" class="money-input" placeholder="0,00" required />
+              <input id="expenseAmount" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" class="money-input" placeholder="0,00" required />
             </label>
 
             <label class="field">
@@ -295,7 +296,7 @@
           <div class="form-grid">
             <label class="field field-full">
               <span>Saldo inicial do mês (R$) *</span>
-              <input id="initialAmount" type="text" inputmode="numeric" class="money-input" placeholder="Ex: 2.500,00" required />
+              <input id="initialAmount" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" class="money-input" placeholder="Ex: 2.500,00" required />
             </label>
 
             <label class="field field-full">
@@ -334,7 +335,7 @@
 
             <label class="field">
               <span>Valor (R$) *</span>
-              <input id="incomeAmount" type="text" inputmode="numeric" class="money-input" placeholder="0,00" required />
+              <input id="incomeAmount" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" class="money-input" placeholder="0,00" required />
             </label>
 
             <label class="field">
@@ -390,6 +391,6 @@
   <!-- Toast -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

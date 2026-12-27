@@ -1,9 +1,10 @@
-const CACHE_NAME = 'controle-despesa-v3';
+const CACHE_NAME = 'controle-despesa-v4';
+const APP_VERSION = '4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=' + APP_VERSION,
+  './app.js?v=' + APP_VERSION,
   './manifest.json',
   './assets/logo.webp',
   './icons/icon-192.png',
@@ -15,7 +16,13 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS_TO_CACHE.map((url) =>
+          cache.add(new Request(url, { cache: 'reload' }))
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -40,21 +47,36 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navegação HTML: rede primeiro, fallback offline para cache
-  if (req.mode === 'navigate') {
+  const isAppCode =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('/manifest.json');
+
+  // Código e páginas: sempre tenta a rede primeiro (atualizações imediatas), cache como fallback offline
+  if (isAppCode) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-cache' }))
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() =>
+          caches.match(req).then((cached) => {
+            if (cached) return cached;
+            if (req.mode === 'navigate') return caches.match('./index.html');
+            return undefined;
+          })
+        )
     );
     return;
   }
 
-  // Demais arquivos locais: cache primeiro com atualização em segundo plano
+  // Imagens e ícones: cache primeiro com atualização em segundo plano
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)
@@ -70,3 +92,4 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+

@@ -74,34 +74,41 @@
   function formatMoneyMask(raw) {
     const digits = String(raw || '').replace(/\D/g, '').slice(0, 13);
     if (!digits) return '';
-    const cents = parseInt(digits, 10);
-    if (!Number.isFinite(cents) || cents === 0) return '';
-    return (cents / 100).toLocaleString('pt-BR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    const trimmed = digits.replace(/^0+/, '');
+    if (!trimmed) return '';
+    const padded = trimmed.padStart(3, '0');
+    const intPart = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const decPart = padded.slice(-2);
+    return `${intPart},${decPart}`;
   }
 
   function formatAmountForInput(value) {
     const num = Number(value);
     if (!Number.isFinite(num) || num <= 0) return '';
-    return num.toLocaleString('pt-BR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    return formatMoneyMask(String(Math.round(num * 100)));
   }
 
   function attachMoneyMask(inputEl, onUpdate) {
     if (!inputEl) return;
-    inputEl.addEventListener('input', () => {
+    const apply = () => {
       const formatted = formatMoneyMask(inputEl.value);
-      inputEl.value = formatted;
-      if (document.activeElement === inputEl && typeof inputEl.setSelectionRange === 'function') {
-        const len = formatted.length;
-        inputEl.setSelectionRange(len, len);
+      if (inputEl.value !== formatted) {
+        inputEl.value = formatted;
+      }
+      try {
+        if (document.activeElement === inputEl && typeof inputEl.setSelectionRange === 'function') {
+          const len = formatted.length;
+          inputEl.setSelectionRange(len, len);
+        }
+      } catch {
+        // Alguns teclados/navegadores móveis não suportam setSelectionRange
       }
       if (typeof onUpdate === 'function') onUpdate();
-    });
+    };
+    inputEl.addEventListener('input', apply);
+    inputEl.addEventListener('keyup', apply);
+    inputEl.addEventListener('change', apply);
+    inputEl.addEventListener('paste', () => setTimeout(apply, 0));
   }
 
   function escapeHtml(s) {
@@ -849,9 +856,19 @@
     if (!('serviceWorker' in navigator)) return;
     const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     if (!isSecure) return;
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // silent registration fallback
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
+    navigator.serviceWorker
+      .register('./sw.js?v=4', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {
+        // silent registration fallback
+      });
   }
 
   function handleShortcuts() {
