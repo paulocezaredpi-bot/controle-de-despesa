@@ -1,4 +1,4 @@
-const CACHE_NAME = 'controle-despesa-v2';
+const CACHE_NAME = 'controle-despesa-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

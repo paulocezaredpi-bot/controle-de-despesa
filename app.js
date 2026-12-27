@@ -71,6 +71,39 @@
     return Number.isFinite(n) ? n : NaN;
   }
 
+  function formatMoneyMask(raw) {
+    const digits = String(raw || '').replace(/\D/g, '').slice(0, 13);
+    if (!digits) return '';
+    const cents = parseInt(digits, 10);
+    if (!Number.isFinite(cents) || cents === 0) return '';
+    return (cents / 100).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatAmountForInput(value) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    return num.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function attachMoneyMask(inputEl, onUpdate) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+      const formatted = formatMoneyMask(inputEl.value);
+      inputEl.value = formatted;
+      if (document.activeElement === inputEl && typeof inputEl.setSelectionRange === 'function') {
+        const len = formatted.length;
+        inputEl.setSelectionRange(len, len);
+      }
+      if (typeof onUpdate === 'function') onUpdate();
+    });
+  }
+
   function escapeHtml(s) {
     return String(s || '')
       .replace(/&/g, '&amp;')
@@ -561,8 +594,7 @@
       document.getElementById('incomeDate').value = todayISO;
       document.getElementById('btnSaveExpense').textContent = 'Salvar compra';
       document.getElementById('btnSaveIncome').textContent = 'Salvar entrada';
-      document.getElementById('initialAmount').value =
-        state.initialBalance > 0 ? state.initialBalance.toFixed(2).replace('.', ',') : '';
+      document.getElementById('initialAmount').value = formatAmountForInput(state.initialBalance);
       document.getElementById('initialNote').value = state.initialNote || '';
     }
     document.getElementById('modalTabs').classList.toggle('hidden', keepEdit);
@@ -607,7 +639,7 @@
     if (tx.type === 'income') {
       document.getElementById('incomeEditId').value = tx.id;
       document.getElementById('incomeSource').value = tx.title || '';
-      document.getElementById('incomeAmount').value = Number(tx.amount).toFixed(2).replace('.', ',');
+      document.getElementById('incomeAmount').value = formatAmountForInput(tx.amount);
       document.getElementById('incomeDate').value = tx.date || todayISO;
       document.getElementById('incomeNote').value = tx.note || '';
       document.getElementById('btnSaveIncome').textContent = 'Atualizar entrada';
@@ -615,7 +647,7 @@
     } else {
       document.getElementById('expenseEditId').value = tx.id;
       document.getElementById('expenseStore').value = tx.title || '';
-      document.getElementById('expenseAmount').value = Number(tx.amount).toFixed(2).replace('.', ',');
+      document.getElementById('expenseAmount').value = formatAmountForInput(tx.amount);
       document.getElementById('expenseDate').value = tx.date || todayISO;
       document.getElementById('expensePayment').value = tx.payment || 'Pix';
       document.getElementById('expenseNote').value = tx.note || '';
@@ -879,8 +911,9 @@
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
 
-  document.getElementById('expenseAmount').addEventListener('input', updateExpensePreview);
-  document.getElementById('initialAmount').addEventListener('input', updateInitialPreview);
+  attachMoneyMask(document.getElementById('expenseAmount'), updateExpensePreview);
+  attachMoneyMask(document.getElementById('initialAmount'), updateInitialPreview);
+  attachMoneyMask(document.getElementById('incomeAmount'));
 
   document.getElementById('modeCalendar').addEventListener('click', () => {
     state.weekMode = 'calendar';
