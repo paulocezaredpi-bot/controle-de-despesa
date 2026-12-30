@@ -1,16 +1,16 @@
-const CACHE_NAME = 'controle-despesa-v6';
+const CACHE_NAME = 'controle-despesa-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './styles.css?v=5',
-  './app.js?v=6',
-  './manifest.json?v=5',
-  './assets/logo.webp?v=5',
-  './icons/icon-192.png?v=5',
-  './icons/icon-512.png?v=5',
-  './icons/icon-maskable-512.png?v=5',
-  './icons/apple-touch-icon.png?v=5',
-  './icons/favicon-64.png?v=5'
+  './app.js?v=7',
+  './manifest.json?v=7',
+  './assets/despesa-logo.webp',
+  './icons/despesa-192.png',
+  './icons/despesa-512.png',
+  './icons/despesa-maskable-512.png',
+  './icons/despesa-apple-180.png',
+  './icons/despesa-favicon-64.png'
 ];
 
 self.addEventListener('install', (event) => {

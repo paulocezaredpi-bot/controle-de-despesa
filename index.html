@@ -7,14 +7,14 @@
   <meta name="description" content="Aplicativo de controle de despesa com saldo atual, divisão pelas semanas restantes do mês e funcionamento offline." />
 
   <!-- PWA / Android / iOS -->
-  <link rel="manifest" href="manifest.json?v=5" />
+  <link rel="manifest" href="manifest.json?v=7" />
   <meta name="theme-color" content="#c89628" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Despesas" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=5" />
-  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=5" />
+  <link rel="apple-touch-icon" href="icons/despesa-apple-180.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/despesa-favicon-64.png" />
 
   <link rel="stylesheet" href="styles.css?v=5" />
 </head>
@@ -25,7 +25,7 @@
     <header class="app-header">
       <div class="brand-group">
         <button id="btnLogoZoom" type="button" class="gold-ring" title="Ver imagem" aria-label="Ampliar logo">
-          <img src="assets/logo.webp?v=5" alt="Logo Controle de Despesa" />
+          <img src="assets/despesa-logo.webp" alt="Logo Controle de Despesa" />
         </button>
         <div class="brand-text">
           <h1>Controle de Despesa</h1>
@@ -59,7 +59,7 @@
     <!-- Banner de instalação no celular -->
     <div id="installBanner" class="install-banner hidden">
       <div class="install-banner-info">
-        <img src="icons/icon-192.png?v=5" alt="Ícone do app" />
+        <img src="icons/despesa-192.png" alt="Ícone do app" />
         <div>
           <strong>Instalar no celular</strong>
           <span id="installBannerSub">Tenha o Controle de Despesa na sua tela inicial, mesmo offline.</span>
@@ -208,7 +208,7 @@
     <footer class="app-footer">
       <span>Seus dados ficam salvos offline neste dispositivo. Faça backup quando trocar de celular.</span>
       <span id="offlineStatusText"></span>
-      <span style="opacity:0.7;">Versão 1.6</span>
+      <span style="opacity:0.7;">Versão 1.7</span>
     </footer>
   </div>
 
@@ -364,7 +364,7 @@
   <div id="iosInstallModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Como instalar no iPhone">
     <div class="modal-panel modal-panel-sm">
       <div class="logo-zoom-wrap" style="width:72px;height:72px;">
-        <img src="icons/apple-touch-icon.png?v=5" alt="Ícone Controle de Despesa" style="width:100%;height:100%;border-radius:18px;" />
+        <img src="icons/despesa-apple-180.png" alt="Ícone Controle de Despesa" style="width:100%;height:100%;border-radius:18px;" />
       </div>
       <h3 style="margin:0;font-size:1.05rem;">Instalar no iPhone / iPad</h3>
       <ol class="ios-steps">
@@ -381,7 +381,7 @@
   <div id="logoModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Visualizar logo">
     <div class="modal-panel modal-panel-sm">
       <div class="gold-ring logo-zoom-wrap">
-        <img src="assets/logo.webp?v=5" alt="Logo Controle de Despesa" />
+        <img src="assets/despesa-logo.webp" alt="Logo Controle de Despesa" />
       </div>
       <strong style="font-size:1rem;">Controle de Despesa</strong>
       <button id="btnCloseLogoModal" type="button" class="btn" style="margin:0 auto;">Fechar</button>
@@ -391,6 +391,6 @@
   <!-- Toast -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

@@ -865,7 +865,7 @@
       window.location.reload();
     });
     navigator.serviceWorker
-      .register('./sw.js?v=6', { updateViaCache: 'none' })
+      .register('./sw.js?v=7', { updateViaCache: 'none' })
       .then((reg) => reg.update().catch(() => {}))
       .catch(() => {
         // silent registration fallback
