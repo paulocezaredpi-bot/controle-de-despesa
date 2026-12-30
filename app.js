@@ -599,6 +599,7 @@
       document.getElementById('formIncome').reset();
       document.getElementById('expenseDate').value = todayISO;
       document.getElementById('incomeDate').value = todayISO;
+      document.getElementById('expensePayment').value = 'Débito';
       document.getElementById('btnSaveExpense').textContent = 'Salvar compra';
       document.getElementById('btnSaveIncome').textContent = 'Salvar entrada';
       document.getElementById('initialAmount').value = formatAmountForInput(state.initialBalance);
@@ -656,7 +657,7 @@
       document.getElementById('expenseStore').value = tx.title || '';
       document.getElementById('expenseAmount').value = formatAmountForInput(tx.amount);
       document.getElementById('expenseDate').value = tx.date || todayISO;
-      document.getElementById('expensePayment').value = tx.payment || 'Pix';
+      document.getElementById('expensePayment').value = tx.payment || 'Débito';
       document.getElementById('expenseNote').value = tx.note || '';
       document.getElementById('btnSaveExpense').textContent = 'Atualizar compra';
       openModal('expense', true);
@@ -864,7 +865,7 @@
       window.location.reload();
     });
     navigator.serviceWorker
-      .register('./sw.js?v=5', { updateViaCache: 'none' })
+      .register('./sw.js?v=6', { updateViaCache: 'none' })
       .then((reg) => reg.update().catch(() => {}))
       .catch(() => {
         // silent registration fallback
@@ -981,7 +982,7 @@
     const store = document.getElementById('expenseStore').value.trim();
     const amount = parseBRL(document.getElementById('expenseAmount').value);
     const date = document.getElementById('expenseDate').value || todayISO;
-    const payment = document.getElementById('expensePayment').value || 'Pix';
+    const payment = document.getElementById('expensePayment').value || 'Débito';
     const note = document.getElementById('expenseNote').value.trim();
     const editId = document.getElementById('expenseEditId').value;
 
